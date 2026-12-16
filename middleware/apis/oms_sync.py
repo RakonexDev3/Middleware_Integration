@@ -113,6 +113,58 @@ def build_oms_payload(so):
         so.get("country"),
     ]))
 
+    item_list = [
+            {
+                "line_item_id": item.line_item_id,
+                "product_id": item.external_product_id,
+                "product_code": item.item_code,
+                "barcode": item.barcode,
+                "product_name": item.item_name,
+                "image": item.image_url,
+                "quantity": item.qty,
+                "unit_price": item.rate,
+                "status": "cancelled" if so.docstatus == 2 else "active",
+                "is_installable": bool(item.is_installable),
+                "installation_type": item.installation_type,
+                "installation_level": item.installation_level,
+                "product_tags": item.product_tags,
+                "gift_wrap": item.gift_wrap,
+                "gift_message": item.gift_message,
+            }
+            for item in so.items
+        ]
+
+    if so.amended_from:
+        amended_so = frappe.get_doc("Sales Order", so.amended_from)
+
+        if amended_so.docstatus == 2:
+                existing_item_codes = {
+                    item.get("product_code") for item in item_list
+                }
+
+                for item in amended_so.items:
+                    if item.item_code not in existing_item_codes:
+                        item_list.append({
+                            "line_item_id": item.line_item_id,
+                            "product_id": item.external_product_id,
+                            "product_code": item.item_code,
+                            "barcode": item.barcode,
+                            "product_name": item.item_name,
+                            "image": item.image_url,
+                            "quantity": item.qty,
+                            "unit_price": item.rate,
+                            "status": "cancelled",
+                            "is_installable": bool(item.is_installable),
+                            "installation_type": item.installation_type,
+                            "installation_level": item.installation_level,
+                            "product_tags": item.product_tags,
+                            "gift_wrap": item.gift_wrap,
+                            "gift_message": item.gift_message,
+                        })
+
+                        existing_item_codes.add(item.item_code)
+
+
     return {
         "order_number": so.sales_channel_order_ref,
         "erp_order_id": so.name,
@@ -131,23 +183,5 @@ def build_oms_payload(so):
             "phone": phone,
             "address": address
         },
-        "items": [
-            {
-                "line_item_id": item.line_item_id,
-                "product_id": item.external_product_id,
-                "product_code": item.item_code,
-                "barcode": item.barcode,
-                "product_name": item.item_name,
-                "image": item.image_url,
-                "quantity": item.qty,
-                "unit_price": item.rate,
-                "is_installable": bool(item.is_installable),
-                "installation_type": item.installation_type,
-                "installation_level": item.installation_level,
-                "product_tags": item.product_tags,
-                "gift_wrap": item.gift_wrap,
-                "gift_message": item.gift_message,
-            }
-            for item in so.items
-        ],
+        "items": item_list
     }
