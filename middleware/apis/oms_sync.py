@@ -84,6 +84,7 @@ def send_sales_order_to_oms(sales_order, sync_log_name):
         frappe.db.rollback()
 
         sync_log = frappe.get_doc("Middleware Sync Log", sync_log_name)
+        sync_log.request_payload = json.dumps(payload, indent=2, default=str)
         sync_log.status = "Failed"
         sync_log.sync_time = now_datetime()
         sync_log.response_message = error_message
