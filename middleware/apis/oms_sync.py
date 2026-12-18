@@ -186,3 +186,35 @@ def build_oms_payload(so):
         },
         "items": item_list
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def update_sales_order_status(order_number, source_order_status, sync_source):
+
+    sales_order = frappe.db.get_value(
+        "Sales Order",
+        {
+            "sales_channel_order_ref": order_number,
+            "docstatus": 1
+        },
+        "name",
+        order_by="creation desc"
+    )
+
+    if not sales_order:
+        frappe.throw(f"No submitted Sales Order found against {order_number}.")
+
+    so_doc = frappe.get_doc("Sales Order", sales_order)
+
+    so_doc.source_order_status = source_order_status
+    so_doc.last_sync_source = sync_source
+
+    so_doc.save()
+
+    return {
+        "success": True,
+        "sales_order": so_doc.name,
+        "source_order_status": so_doc.source_order_status,
+        "sync_source": so_doc.last_sync_source,
+        "message": "Sales Order status updated successfully."
+    }
