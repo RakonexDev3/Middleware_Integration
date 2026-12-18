@@ -191,30 +191,74 @@ def build_oms_payload(so):
 @frappe.whitelist(methods=["POST"])
 def update_sales_order_status(order_number, source_order_status, sync_source):
 
-    sales_order = frappe.db.get_value(
-        "Sales Order",
-        {
-            "sales_channel_order_ref": order_number,
-            "docstatus": 1
-        },
-        "name",
-        order_by="creation desc"
-    )
-
-    if not sales_order:
-        frappe.throw(f"No submitted Sales Order found against {order_number}.")
-
-    so_doc = frappe.get_doc("Sales Order", sales_order)
-
-    so_doc.source_order_status = source_order_status
-    so_doc.last_sync_source = sync_source
-
-    so_doc.save()
-
-    return {
-        "success": True,
-        "sales_order": so_doc.name,
-        "source_order_status": so_doc.source_order_status,
-        "sync_source": so_doc.last_sync_source,
-        "message": "Sales Order status updated successfully."
+    request_payload = {
+        "order_number": order_number,
+        "source_order_status": source_order_status,
+        "sync_source": sync_source
     }
+
+    sync_log = frappe.get_doc({
+        "doctype": "Middleware Sync Log",
+        "event": "update",
+        "status": "Pending",
+        "document_type": "Sales Order",
+        "sync_type": "Single Document",
+        "process_type": "Incoming",
+        "request_payload": json.dumps(request_payload, indent=2),
+        "retry_count": 0
+    })
+
+    sync_log.insert(ignore_permissions=True)
+    frappe.db.commit()
+
+    try:
+        sales_order = frappe.db.get_value(
+            "Sales Order",
+            {
+                "sales_channel_order_ref": order_number,
+                "docstatus": 1
+            },
+            "name",
+            order_by="creation desc"
+        )
+
+        if not sales_order:
+            frappe.throw(f"No submitted Sales Order found against {order_number}.")
+
+        so_doc = frappe.get_doc("Sales Order", sales_order)
+
+        so_doc.source_order_status = source_order_status
+        so_doc.last_sync_source = sync_source
+
+        so_doc.save()
+
+        response = {
+            "success": True,
+            "sales_order": so_doc.name,
+            "source_order_status": so_doc.source_order_status,
+            "sync_source": so_doc.last_sync_source,
+            "message": "Sales Order status updated successfully."
+        }
+
+        sync_log.document = so_doc.name
+        sync_log.status = "Success"
+        sync_log.sync_time = now_datetime()
+        sync_log.response_message = json.dumps(response, indent=2)
+        sync_log.save(ignore_permissions=True)
+
+        frappe.db.commit()
+
+        return response
+
+    except Exception:
+        error_message = frappe.get_traceback()
+        frappe.db.rollback()
+
+        sync_log.status = "Failed"
+        sync_log.request_payload = json.dumps(request_payload, indent=2, default=str)
+        sync_log.sync_time = now_datetime()
+        sync_log.response_message = error_message
+        sync_log.save(ignore_permissions=True)
+
+        frappe.db.commit()
+        raise
