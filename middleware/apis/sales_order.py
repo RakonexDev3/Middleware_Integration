@@ -190,6 +190,10 @@ def create_sales_order(data=None):
                 order_details.get("sales_channel")
                 or data.get("sales_channel")
             ),
+            "last_sync_source": (
+                order_details.get("sales_channel")
+                or data.get("sales_channel")
+            ),
             # "set_warehouse": data.get("set_warehouse"),
             "sales_channel_order_ref": po_no,
             "sales_channel_order_status": order_details.get("status"),

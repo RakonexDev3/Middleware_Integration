@@ -194,7 +194,7 @@ def update_sales_order_status(order_number, source_order_status, sync_source):
 
     request_payload = {
         "order_number": order_number,
-        "source_order_status": source_order_status,
+        "oms_order_status": source_order_status,
         "sync_source": sync_source
     }
 
@@ -228,7 +228,7 @@ def update_sales_order_status(order_number, source_order_status, sync_source):
 
         so_doc = frappe.get_doc("Sales Order", sales_order)
 
-        so_doc.source_order_status = source_order_status
+        so_doc.oms_order_status = source_order_status
         so_doc.last_sync_source = sync_source
 
         so_doc.save()
@@ -236,7 +236,7 @@ def update_sales_order_status(order_number, source_order_status, sync_source):
         response = {
             "success": True,
             "sales_order": so_doc.name,
-            "source_order_status": so_doc.source_order_status,
+            "source_order_status": so_doc.oms_order_status,
             "sync_source": so_doc.last_sync_source,
             "message": "Sales Order status updated successfully."
         }
