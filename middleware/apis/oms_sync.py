@@ -263,3 +263,108 @@ def update_sales_order_status(order_number, source_order_status, sync_source):
 
         frappe.db.commit()
         raise
+
+
+def sync_order_status_to_mw(doc, method=None):
+    if not frappe.db.get_single_value(
+        "Middleware External Settings", "enable_mw_order_sync"
+    ):
+        return
+
+    if (doc.last_sync_source or "").upper() != "OMS":
+        return
+
+    sync_log = frappe.get_doc({
+        "doctype": "Middleware Sync Log",
+        "event": "update",
+        "document_type": "Sales Order",
+        "document": doc.name,
+        "sync_type": "Single Document",
+        "process_type": "Outgoing",
+        "status": "Pending",
+        "retry_count": 0,
+    })
+
+    sync_log.insert(ignore_permissions=True)
+
+    frappe.enqueue(
+        "middleware.apis.oms_sync.send_order_status_to_mw",
+        queue="default",
+        enqueue_after_commit=True,
+        sales_order=doc.name,
+        sync_log_name=sync_log.name,
+    )
+
+
+def send_order_status_to_mw(sales_order, sync_log_name):
+    response = None
+    payload = {}
+
+    try:
+        settings = frappe.get_single("Middleware External Settings")
+        so = frappe.get_doc("Sales Order", sales_order)
+        sync_log = frappe.get_doc("Middleware Sync Log", sync_log_name)
+
+        if not settings.mw_order_sync_endpoint:
+            raise Exception("MW Order Status Sync Endpoint is not configured.")
+
+        payload = {
+            "order": {
+                "id": so.sales_channel_order_id,
+                "erp_order_id": so.name,
+                "order_number": so.sales_channel_order_ref,
+                "po_no": so.sales_channel_order_ref,
+                "sales_channel": so.sales_channel,
+                "order_date": str(so.transaction_date) if so.transaction_date else None,
+                "delivery_date": str(so.delivery_date) if so.delivery_date else None,
+                "oms_status": so.oms_order_status,
+                "erp_status": so.status,
+                "notes": so.notes,
+            }
+        }
+
+        sync_log.request_payload = json.dumps(payload, indent=2, default=str)
+        sync_log.save(ignore_permissions=True)
+
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+
+        token = settings.get_password("mw_order_sync_token", raise_exception=False)
+
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+
+        response = requests.post(
+            settings.mw_order_sync_endpoint,
+            json=payload,
+            headers=headers,
+            timeout=30,
+        )
+
+        response.raise_for_status()
+
+        sync_log.status = "Success"
+        sync_log.sync_time = now_datetime()
+        sync_log.response_message = response.text
+        sync_log.save(ignore_permissions=True)
+
+    except Exception:
+        error_message = frappe.get_traceback()
+
+        sync_log = frappe.get_doc("Middleware Sync Log", sync_log_name)
+        sync_log.request_payload = json.dumps(payload, indent=2, default=str)
+        sync_log.status = "Failed"
+        sync_log.sync_time = now_datetime()
+        sync_log.response_message = (
+            f"{response.status_code}: {response.text}\n\n{error_message}"
+            if response is not None
+            else error_message
+        )
+        sync_log.save(ignore_permissions=True)
+
+        frappe.log_error(
+            title=f"MW Order Status Sync Failed: {sales_order}",
+            message=error_message,
+        )
