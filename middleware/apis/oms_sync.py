@@ -317,7 +317,7 @@ def send_order_status_to_mw(sales_order, sync_log_name):
                 "sales_channel": so.sales_channel,
                 "order_date": str(so.transaction_date) if so.transaction_date else None,
                 "delivery_date": str(so.delivery_date) if so.delivery_date else None,
-                "oms_status": so.oms_order_status,
+                "status": so.oms_order_status,
                 "erp_status": so.status,
                 "notes": so.notes,
             }
