@@ -201,6 +201,7 @@ def create_sales_order(data=None):
             "payment_method": payment_details.get("payment_method"),
             "payment_status": payment_details.get("payment_status"),
             "notes": order_details.get("notes"),
+            "remarks": order_details.get("remarks"),
             # Delivery Address Details
             "address_line_1": delivery_address.get("address_line_1"),
             "address_line_2": delivery_address.get("address_line_2"),
