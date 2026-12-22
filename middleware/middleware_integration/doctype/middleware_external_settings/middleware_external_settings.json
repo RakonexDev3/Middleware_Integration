@@ -13,7 +13,10 @@
   "enable_order_sync",
   "enable_oms_order_sync",
   "order_sync_endpoint",
-  "order_sync_token"
+  "order_sync_token",
+  "enable_mw_order_sync",
+  "mw_order_sync_endpoint",
+  "mw_order_sync_token"
  ],
  "fields": [
   {
@@ -73,13 +76,29 @@
    "fieldname": "enable_oms_order_sync",
    "fieldtype": "Check",
    "label": "Enable OMS Order Sync"
+  },
+  {
+   "fieldname": "mw_order_sync_token",
+   "fieldtype": "Password",
+   "label": "MW Order Sync Token"
+  },
+  {
+   "default": "0",
+   "fieldname": "enable_mw_order_sync",
+   "fieldtype": "Check",
+   "label": "Enable MW Order Sync"
+  },
+  {
+   "fieldname": "mw_order_sync_endpoint",
+   "fieldtype": "Data",
+   "label": "MW Order Sync Endpoint"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-14 14:54:49.997038",
+ "modified": "2026-12-22 17:15:38.482341",
  "modified_by": "Administrator",
  "module": "Middleware Integration",
  "name": "Middleware External Settings",
