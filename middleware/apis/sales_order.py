@@ -193,6 +193,7 @@ def create_sales_order(data=None):
             # "set_warehouse": data.get("set_warehouse"),
             "sales_channel_order_ref": po_no,
             "sales_channel_order_status": order_details.get("status"),
+            "sales_channel_order_id": order_details.get("id"),
             "payment_method": payment_details.get("payment_method"),
             "payment_status": payment_details.get("payment_status"),
             "notes": order_details.get("notes"),
