@@ -11,12 +11,13 @@
   "bulk_sync_authorization_token",
   "column_break_dosv",
   "enable_order_sync",
-  "enable_oms_order_sync",
-  "order_sync_endpoint",
-  "order_sync_token",
   "enable_mw_order_sync",
   "mw_order_sync_endpoint",
-  "mw_order_sync_token"
+  "mw_order_sync_token",
+  "oms_section",
+  "enable_oms_order_sync",
+  "order_sync_endpoint",
+  "order_sync_token"
  ],
  "fields": [
   {
@@ -59,7 +60,7 @@
    "default": "0",
    "fieldname": "enable_order_sync",
    "fieldtype": "Check",
-   "label": "Enable Incoming Order Sync"
+   "label": "Enable MW Order Sync (Incoming)"
   },
   {
    "fieldname": "order_sync_endpoint",
@@ -86,19 +87,24 @@
    "default": "0",
    "fieldname": "enable_mw_order_sync",
    "fieldtype": "Check",
-   "label": "Enable MW Order Sync"
+   "label": "Enable MW Order Sync (Outgoing)"
   },
   {
    "fieldname": "mw_order_sync_endpoint",
    "fieldtype": "Data",
    "label": "MW Order Sync Endpoint"
+  },
+  {
+   "fieldname": "oms_section",
+   "fieldtype": "Section Break",
+   "label": "OMS"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 17:15:38.482341",
+ "modified": "2026-12-23 10:06:41.598645",
  "modified_by": "Administrator",
  "module": "Middleware Integration",
  "name": "Middleware External Settings",
